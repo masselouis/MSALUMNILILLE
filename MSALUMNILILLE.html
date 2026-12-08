@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MS Alumni Lille — Réseau Stages & Alternances STAPS</title>
+    
+    <!-- Police moderne -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Leaflet CSS pour la carte du monde interactive -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+    <style>
+        :root {
+            --ulille-red: #A50034;      /* Couleur identitaire Université de Lille / STAPS */
+            --ulille-dark: #7A0026;
+            --ulille-light: #FDF2F5;
+            --text-dark: #1E293B;
+            --text-muted: #64748B;
+            --bg-light: #F8FAFC;
+            --white: #FFFFFF;
+            --border: #E2E8F0;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-light);
+            color: var(--text-dark);
+            line-height: 1.6;
+        }
+
+        /* --- ÉCRAN DE CONNEXION (CODE PROMO26) --- */
+        #login-overlay {
+            position: fixed;
+            inset: 0;
+            background: linear-gradient(135deg, #1E293B 0%, var(--ulille-red) 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            padding: 20px;
+        }
+
+        .login-card {
+            background: var(--white);
+            padding: 40px;
+            border-radius: 16px;
+            max-width: 420px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2);
+        }
+
+        .login-card h1 {
+            font-size: 1.5rem;
+            color: var(--ulille-red);
+            margin-bottom: 8px;
+        }
+
+        .login-card p {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            margin-bottom: 24px;
+        }
+
+        .login-input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            font-size: 1rem;
+            text-align: center;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin-bottom: 16px;
+            transition: border-color 0.2s;
+        }
+
+        .login-input:focus {
+            outline: none;
+            border-color: var(--ulille-red);
+        }
+
+        .error-msg {
+            color: #DC2626;
+            font-size: 0.85rem;
+            margin-bottom: 12px;
+            display: none;
+        }
+
+        /* --- BOUTONS GÉNÉRAUX --- */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
+            border: none;
+            transition: all 0.2s;
+            text-decoration: none;
+        }
+
+        .btn-primary {
+            background-color: var(--ulille-red);
+            color: var(--white);
+        }
+
+        .btn-primary:hover {
+            background-color: var(--ulille-dark);
+        }
+
+        .btn-outline {
+            background-color: transparent;
+            border: 1.5px solid var(--ulille-red);
+            color: var(--ulille-red);
+        }
+
+        .btn-outline:hover {
+            background-color: var(--ulille-light);
+        }
+
+        /* --- NAVIGATION & HEADER --- */
+        header {
+            background-color: var(--white);
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .nav-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 14px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .brand img {
+            height: 48px;
+            width: auto;
+            object-fit: contain;
+            border-radius: 6px;
+        }
+
+        /* Fallback visuel si l'image du logo n'est pas encore liée */
+        .logo-placeholder {
+            width: 48px;
+            height: 48px;
+            background-color: var(--ulille-red);
+            color: white;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 10px;
+            font-size: 1.1rem;
+        }
+
+        .brand-text h2 {
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: var(--text-dark);
+        }
+
+        .brand-text span {
+            font-size: 0.8rem;
+            color: var(--ulille-red);
+            font-weight: 500;
+            display: block;
+        }
+
+        .nav-tabs {
+            display: flex;
+            gap: 8px;
+        }
+
+        .tab-btn {
+            background: none;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-weight: 500;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .tab-btn.active {
+            background-color: var(--ulille-light);
+            color: var(--ulille-red);
+            font-weight: 600;
+        }
+
+        /* --- CONTENU PRINCIPAL --- */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 32px 24px;
+        }
+
+        .hero-banner {
+            background-color: var(--white);
+            border: 1px solid var(--border);
+            border-left: 5px solid var(--ulille-red);
+            border-radius: 12px;
+            padding: 24px 32px;
+            margin-bottom: 32px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 20px;
+            box-shadow: var(--shadow);
+        }
+
+        .hero-banner h1 {
+            font-size: 1.5rem;
+            margin-bottom: 6px;
+        }
+
+        .hero-banner p {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+        }
+
+        /* --- SECTIONS --- */
+        .section {
+            display: none;
+        }
+
+        .section.active {
+            display: block;
+        }
+
+        /* --- BARRE DE FILTRES --- */
+        .filters-bar {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        @media (max-width: 768px) {
+            .filters-bar {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 10px 14px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 0.95rem;
+            background-color: var(--white);
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--ulille-red);
+        }
+
+        /* --- GRILLE DES ÉTUDIANTS --- */
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+            gap: 24px;
+        }
+
+        .student-card {
+            background: var(--white);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: var(--shadow);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            transition: transform 0.2s;
+        }
+
+        .student-card:hover {
+            transform: translateY(-3px);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 12px;
+            gap: 10px;
+        }
+
+        .badge {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .badge-stage {
+            background-color: #E0F2FE;
+            color: #0369A1;
+        }
+
+        .badge-alternance {
+            background-color: var(--ulille-light);
+            color: var(--ulille-red);
+        }
+
+        .student-name {
+            font-size: 1.15rem;
+            font-weight: 700;
+        }
+
+        .student-degree {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 12px;
+        }
+
+        .student-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 14px;
+            font-size: 0.85rem;
+        }
+
+        .meta-tag {
+            background-color: var(--bg-light);
+            border: 1px solid var(--border);
+            padding: 4px 10px;
+            border-radius: 6px;
+            color: var(--text-dark);
+        }
+
+        .student-bio {
+            font-size: 0.9rem;
+            color: #475569;
+            margin-bottom: 20px;
+        }
+
+        .card-footer {
+            border-top: 1px solid var(--border);
+            padding-top: 16px;
+            display: flex;
+            gap: 10px;
+        }
+
+        .card-footer .btn {
+            flex: 1;
+            font-size: 0.85rem;
+            padding: 8px 12px;
+        }
+
+        /* --- CARTE DU MONDE --- */
+        .map-wrapper {
+            background: var(--white);
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow);
+        }
+
+        .map-header {
+            margin-bottom: 16px;
+        }
+
+        #world-map {
+            height: 500px;
+            width: 100%;
+            border-radius: 8px;
+            z-index: 1;
+        }
+
+        /* --- FORMULAIRE DE DÉPÔT --- */
+        .form-card {
+            background: var(--white);
+            max-width: 700px;
+            margin: 0 auto;
+            padding: 32px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow);
+        }
+
+        .form-group {
+            margin-bottom: 18px;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            font-size: 0.9rem;
+            margin-bottom: 6px;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        @media (max-width: 600px) {
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        footer {
+            text-align: center;
+            padding: 32px 20px;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 1. ÉCRAN DE PROTECTION PAR CODE -->
+    <div id="login-overlay">
+        <div class="login-card">
+            <div class="logo-placeholder" style="margin: 0 auto 16px auto;">MS</div>
+            <h1>MS Alumni Lille</h1>
+            <p>Espace réservé aux étudiants et diplômés STAPS — Management du Sport (Université de Lille).</p>
+            <form id="login-form">
+                <input type="password" id="access-code" class="login-input" placeholder="Code d'accès" required>
+                <div id="login-error" class="error-msg">Code incorrect. Veuillez réessayer.</div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Accéder à la plateforme</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 2. EN-TÊTE DE NAVIGATION -->
+    <header>
+        <div class="nav-container">
+            <div class="brand">
+                <!-- REMPLACEZ 'logo-ms-alumni.png' PAR LE CHEMIN DE VOTRE LOGO -->
+                <img src="logo-ms-alumni.png" alt="Logo MS Alumni Lille" onerror="this.style.display='none'; document.getElementById('fallback-logo').style.display='flex';">
+                <div id="fallback-logo" class="logo-placeholder" style="display: none;">MS</div>
+                
+                <div class="brand-text">
+                    <h2>MS Alumni Lille</h2>
+                    <span>STAPS • Management du Sport — Université de Lille</span>
+                </div>
+            </div>
+
+            <nav class="nav-tabs">
+                <button class="tab-btn active" onclick="switchTab('annonces')">Les Demandes</button>
+                <button class="tab-btn" onclick="switchTab('carte')">Carte du Monde</button>
+                <button class="tab-btn" onclick="switchTab('publier')">+ Déposer mon profil</button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- 3. CONTENU PRINCIPAL -->
+    <main class="container">
+        
+        <div class="hero-banner">
+            <div>
+                <h1>Bourse aux Stages & Alternances</h1>
+                <p>Connectez les étudiants du Master Management du Sport avec le réseau des diplômés lillois.</p>
+            </div>
+            <button class="btn btn-primary" onclick="switchTab('publier')">Je cherche un stage / une alternance</button>
+        </div>
+
+        <!-- ONGLET 1 : LISTE DES DEMANDES ÉTUDIANTS -->
+        <section id="tab-annonces" class="section active">
+            <div class="filters-bar">
+                <input type="text" id="search-input" class="form-control" placeholder="Rechercher par nom, ville, mot-clé..." onkeyup="renderStudents()">
+                <select id="filter-type" class="form-control" onchange="renderStudents()">
+                    <option value="ALL">Tous les contrats (Stage & Alternance)</option>
+                    <option value="Stage">Stage uniquement</option>
+                    <option value="Alternance">Alternance uniquement</option>
+                </select>
+                <select id="filter-domain" class="form-control" onchange="renderStudents()">
+                    <option value="ALL">Tous les domaines</option>
+                    <option value="Événementiel Sportif">Événementiel Sportif</option>
+                    <option value="Marketing & Sponsoring">Marketing & Sponsoring</option>
+                    <option value="Collectivités & Politiques Sportives">Collectivités & Politiques Sportives</option>
+                    <option value="Clubs & Fédérations">Clubs & Fédérations</option>
+                    <option value="Loisirs & Équipements">Loisirs & Équipements</option>
+                </select>
+            </div>
+
+            <div id="students-grid" class="cards-grid">
+                <!-- Les cartes étudiants sont injectées ici en JS -->
+            </div>
+        </section>
+
+        <!-- ONGLET 2 : CARTE DU MONDE -->
+        <section id="tab-carte" class="section">
+            <div class="map-wrapper">
+                <div class="map-header">
+                    <h2>Mobilité des étudiants STAPS Lille</h2>
+                    <p style="color: var(--text-muted); font-size: 0.9rem;">Visualisez les villes et pays où nos étudiants recherchent une opportunité.</p>
+                </div>
+                <div id="world-map"></div>
+            </div>
+        </section>
+
+        <!-- ONGLET 3 : FORMULAIRE ÉTUDIANT -->
+        <section id="tab-publier" class="section">
+            <div class="form-card">
+                <h2 style="margin-bottom: 8px;">Publier ma recherche</h2>
+                <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 24px;">Votre profil sera visible par l'ensemble du réseau Alumni et ajouté automatiquement sur la carte.</p>
+
+                <form id="student-form">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Prénom & Nom *</label>
+                            <input type="text" id="f-name" class="form-control" placeholder="Ex: Camille Martin" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Formation actuelle *</label>
+                            <select id="f-degree" class="form-control" required>
+                                <option value="Master 1 Management du Sport">Master 1 Management du Sport</option>
+                                <option value="Master 2 Gestion et Stratégie du Sport">Master 2 Gestion et Stratégie du Sport</option>
+                                <option value="Licence 3 Management du Sport">Licence 3 Management du Sport</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Type de recherche *</label>
+                            <select id="f-type" class="form-control" required>
+                                <option value="Alternance">Alternance</option>
+                                <option value="Stage">Stage</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Domaine visé *</label>
+                            <select id="f-domain" class="form-control" required>
+                                <option value="Événementiel Sportif">Événementiel Sportif</option>
+                                <option value="Marketing & Sponsoring">Marketing & Sponsoring</option>
+                                <option value="Collectivités & Politiques Sportives">Collectivités & Politiques Sportives</option>
+                                <option value="Clubs & Fédérations">Clubs & Fédérations</option>
+                                <option value="Loisirs & Équipements">Loisirs & Équipements</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Ville & Pays recherchés *</label>
+                            <input type="text" id="f-city" class="form-control" placeholder="Ex: Lille, France ou Montréal, Canada" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Disponibilité / Durée *</label>
+                            <input type="text" id="f-dates" class="form-control" placeholder="Ex: Septembre 2026 (12 mois)" required>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Email de contact *</label>
+                            <input type="email" id="f-email" class="form-control" placeholder="prenom.nom@etu.univ-lille.fr" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Lien LinkedIn (optionnel)</label>
+                            <input type="url" id="f-linkedin" class="form-control" placeholder="https://linkedin.com/in/...">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Parcours & Projet professionnel *</label>
+                        <textarea id="f-bio" class="form-control" rows="4" placeholder="Décrivez brièvement vos expériences associatives/sportives et les missions recherchées..." required></textarea>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary" style="width: 100%;">Publier mon annonce</button>
+                </form>
+            </div>
+        </section>
+
+    </main>
+
+    <footer>
+        Association <strong>MS Alumni Lille</strong> — Faculté des Sciences du Sport et de l'Éducation Physique (FSSEP), Université de Lille.
+    </footer>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+        // --- 1. GESTION DU CODE D'ACCÈS (PROMO26) ---
+        const ACCESS_CODE = "PROMO26";
+        const loginOverlay = document.getElementById('login-overlay');
+        const loginForm = document.getElementById('login-form');
+        const loginError = document.getElementById('login-error');
+
+        // Vérifier si déjà connecté dans la session
+        if (sessionStorage.getItem('ms_alumni_auth') === 'true') {
+            loginOverlay.style.display = 'none';
+        }
+
+        loginForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const inputCode = document.getElementById('access-code').value.trim().toUpperCase();
+            if (inputCode === ACCESS_CODE) {
+                sessionStorage.setItem('ms_alumni_auth', 'true');
+                loginOverlay.style.display = 'none';
+                setTimeout(() => { if(map) map.invalidateSize(); }, 200);
+            } else {
+                loginError.style.display = 'block';
+            }
+        });
+
+        // --- 2. DONNÉES INITIALES (EXEMPLES DE DÉMONSTRATION) ---
+        const defaultStudents = [
+            {
+                id: 1,
+                name: "Lucas Moreau",
+                degree: "Master 2 Gestion et Stratégie du Sport",
+                type: "Stage",
+                domain: "Événementiel Sportif",
+                city: "Lille, France",
+                lat: 50.6292,
+                lng: 3.0573,
+                dates: "Janvier 2027 (6 mois)",
+                email: "lucas.moreau@etu.univ-lille.fr",
+                linkedin: "https://linkedin.com",
+                bio: "Ancien responsable logistique sur des courses sur route régionales. Je recherche un stage de fin d'études au sein d'une agence événementielle ou d'un comité d'organisation."
+            },
+            {
+                id: 2,
+                name: "Chloé Lefebvre",
+                degree: "Master 1 Management du Sport",
+                type: "Alternance",
+                domain: "Marketing & Sponsoring",
+                city: "Paris, France",
+                lat: 48.8566,
+                lng: 2.3522,
+                dates: "Septembre 2026 (12 mois)",
+                email: "chloe.lefebvre@etu.univ-lille.fr",
+                linkedin: "https://linkedin.com",
+                bio: "Passionnée par l'activation de partenariats sportifs et la communication digitale. Expérience en club professionnel de basketball."
+            },
+            {
+                id: 3,
+                name: "Thomas Bernard",
+                degree: "Master 2 Gestion et Stratégie du Sport",
+                type: "Stage",
+                domain: "Clubs & Fédérations",
+                city: "Montréal, Canada",
+                lat: 45.5017,
+                lng: -73.5673,
+                dates: "Février 2027 (6 mois)",
+                email: "thomas.bernard@etu.univ-lille.fr",
+                linkedin: "https://linkedin.com",
+                bio: "Souhaite développer une expérience internationale dans le développement des ligues sportives nord-américaines et la fan experience."
+            },
+            {
+                id: 4,
+                name: "Inès Benali",
+                degree: "Master 1 Management du Sport",
+                type: "Alternance",
+                domain: "Collectivités & Politiques Sportives",
+                city: "Villeneuve-d'Ascq, France",
+                lat: 50.6233,
+                lng: 3.1443,
+                dates: "Septembre 2026 (24 mois)",
+                email: "ines.benali@etu.univ-lille.fr",
+                linkedin: "",
+                bio: "Intéressée par les dispositifs Sport-Santé, la gestion des équipements publics et l'accompagnement du tissu associatif local."
+            }
+        ];
+
+        // Charger depuis le stockage local ou utiliser les exemples
+        let students = JSON.parse(localStorage.getItem('ms_alumni_students')) || defaultStudents;
+
+        // --- 3. GESTION DES ONGLETS ---
+        function switchTab(tabName) {
+            document.querySelectorAll('.section').forEach(sec => sec.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+
+            document.getElementById('tab-' + tabName).classList.add('active');
+            
+            // Mettre à jour le bouton actif
+            const buttons = document.querySelectorAll('.tab-btn');
+            if(tabName === 'annonces') buttons[0].classList.add('active');
+            if(tabName === 'carte') {
+                buttons[1].classList.add('active');
+                setTimeout(() => {
+                    map.invalidateSize();
+                    updateMapMarkers();
+                }, 150);
+            }
+            if(tabName === 'publier') buttons[2].classList.add('active');
+        }
+
+        // --- 4. AFFICHAGE DES CARTES ÉTUDIANTS ---
+        function renderStudents() {
+            const grid = document.getElementById('students-grid');
+            const search = document.getElementById('search-input').value.toLowerCase();
+            const typeFilter = document.getElementById('filter-type').value;
+            const domainFilter = document.getElementById('filter-domain').value;
+
+            grid.innerHTML = '';
+
+            const filtered = students.filter(s => {
+                const matchSearch = s.name.toLowerCase().includes(search) || 
+                                    s.city.toLowerCase().includes(search) || 
+                                    s.bio.toLowerCase().includes(search) ||
+                                    s.degree.toLowerCase().includes(search);
+                const matchType = typeFilter === 'ALL' || s.type === typeFilter;
+                const matchDomain = domainFilter === 'ALL' || s.domain === domainFilter;
+                return matchSearch && matchType && matchDomain;
+            });
+
+            if (filtered.length === 0) {
+                grid.innerHTML = '<p style="color: var(--text-muted); grid-column: 1/-1; text-align: center; padding: 40px;">Aucune demande ne correspond à vos critères.</p>';
+                return;
+            }
+
+            filtered.forEach(s => {
+                const badgeClass = s.type === 'Alternance' ? 'badge-alternance' : 'badge-stage';
+                const linkedinBtn = s.linkedin ? `<a href="${s.linkedin}" target="_blank" class="btn btn-outline">LinkedIn</a>` : '';
+                
+                const card = document.createElement('div');
+                card.className = 'student-card';
+                card.innerHTML = `
+                    <div>
+                        <div class="card-header">
+                            <div>
+                                <div class="student-name">${s.name}</div>
+                                <div class="student-degree">${s.degree}</div>
+                            </div>
+                            <span class="badge ${badgeClass}">${s.type}</span>
+                        </div>
+                        <div class="student-meta">
+                            <span class="meta-tag">📍 ${s.city}</span>
+                            <span class="meta-tag">🎯 ${s.domain}</span>
+                            <span class="meta-tag">📅 ${s.dates}</span>
+                        </div>
+                        <p class="student-bio">${s.bio}</p>
+                    </div>
+                    <div class="card-footer">
+                        <a href="mailto:${s.email}?subject=Opportunité%20${s.type}%20-%20Réseau%20MS%20Alumni%20Lille" class="btn btn-primary">✉️ Contacter</a>
+                        ${linkedinBtn}
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        // --- 5. CARTE DU MONDE INTERACTIVE (LEAFLET) ---
+        const map = L.map('world-map').setView([35.0, 5.0], 2);
+
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+            attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+            maxZoom: 18
+        }).addTo(map);
+
+        let markersLayer = L.layerGroup().addTo(map);
+
+        // Icône personnalisée aux couleurs STAPS Lille
+        const stapsIcon = L.divIcon({
+            className: 'custom-pin',
+            html: `<div style="background-color: #A50034; width: 16px; height: 16px; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.4);"></div>`,
+            iconSize: [16, 16],
+            iconAnchor: [8, 8]
+        });
+
+        function updateMapMarkers() {
+            markersLayer.clearLayers();
+            students.forEach(s => {
+                if (s.lat && s.lng) {
+                    const marker = L.marker([s.lat, s.lng], { icon: stapsIcon });
+                    marker.bindPopup(`
+                        <div style="font-family: Inter, sans-serif; min-width: 180px;">
+                            <strong style="color: #A50034; font-size: 14px;">${s.name}</strong><br>
+                            <span style="font-size: 12px; font-weight: 600;">${s.type} • ${s.city}</span><br>
+                            <span style="font-size: 12px; color: #555;">${s.domain}</span><br>
+                            <a href="mailto:${s.email}" style="display:inline-block; margin-top:6px; color:#A50034; font-weight:600; font-size:12px;">Contacter par email →</a>
+                        </div>
+                    `);
+                    markersLayer.addLayer(marker);
+                }
+            });
+        }
+
+        // --- 6. AJOUT D'UNE NOUVELLE DEMANDE + GÉOCODAGE AUTOMATIQUE ---
+        document.getElementById('student-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const submitBtn = this.querySelector('button[type="submit"]');
+            submitBtn.textContent = "Publication et localisation sur la carte...";
+            submitBtn.disabled = true;
+
+            const cityInput = document.getElementById('f-city').value.trim();
+            let lat = 50.6292; // Lille par défaut si la ville n'est pas trouvée
+            let lng = 3.0573;
+
+            // Géocodage gratuit via Nominatim (OpenStreetMap) pour placer le point sur la carte du monde
+            try {
+                const response = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(cityInput)}&limit=1`);
+                const data = await response.json();
+                if (data && data.length > 0) {
+                    lat = parseFloat(data[0].lat);
+                    lng = parseFloat(data[0].lon);
+                }
+            } catch (err) {
+                console.log("Géocodage par défaut appliqué.");
+            }
+
+            const newStudent = {
+                id: Date.now(),
+                name: document.getElementById('f-name').value.trim(),
+                degree: document.getElementById('f-degree').value,
+                type: document.getElementById('f-type').value,
+                domain: document.getElementById('f-domain').value,
+                city: cityInput,
+                lat: lat,
+                lng: lng,
+                dates: document.getElementById('f-dates').value.trim(),
+                email: document.getElementById('f-email').value.trim(),
+                linkedin: document.getElementById('f-linkedin').value.trim(),
+                bio: document.getElementById('f-bio').value.trim()
+            };
+
+            students.unshift(newStudent);
+            localStorage.setItem('ms_alumni_students', JSON.stringify(students));
+
+            this.reset();
+            submitBtn.textContent = "Publier mon annonce";
+            submitBtn.disabled = false;
+
+            renderStudents();
+            updateMapMarkers();
+            switchTab('annonces');
+        });
+
+        // Initialisation au chargement
+        renderStudents();
+        updateMapMarkers();
+    </script>
+</body>
+</html>
